@@ -10,11 +10,11 @@ Die Fragen werden aus hochgeladenen PDFs generiert.
 - Fortschritt wird im Browser gespeichert. Tastatur: `1–4`/`A–D` antworten, `Enter` weiter.
 
 ## Inhalt
-Commercial Distribution (Kapitel 1–9, 11–15) – 488 Fragen auf Englisch, passend zu den englischen Folien.
+Commercial Distribution (Kapitel 1–9, 11–15) – 483 Fragen auf Englisch, passend zu den englischen Folien.
 Gemäß den *Exam Content Guidelines 2026/27* wurden ausgeschlossene Inhalte **nicht** abgefragt
 (u. a. Ch. 2 Abschnitt 5.1–5.3 und Service Channel, Ch. 3 Arten von Buying Groups und Consortia, Ch. 7 Block 4,
 Ch. 8 Reference Prices, Einstellungsdetails, 7.2 und 8, Ch. 9 nur Abschnitt 1 + 3.1.1–3.1.3, Ch. 10 komplett,
-Ch. 11 Abschnitte 1, 2.2, 6, 7 und Huff-Modell, Ch. 13 Abschnitte 3.3.2 und 3.4, Ch. 14 nur GAPS, Ch. 15 nur Marketing Audit).
+Ch. 11 Abschnitte 1, 2.2, 6, 7, Huff-Modell und alle Formeln, Ch. 13 Abschnitte 3.3.2 und 3.4, Ch. 14 nur GAPS, Ch. 15 nur Marketing Audit).
 Auf der Startseite gibt es außerdem „Alle Themen gemischt“ und eine Probeprüfung mit 40 Fragen.
 
 ## Aufbau
