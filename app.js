@@ -10,6 +10,7 @@
   window.registerTopic = function (topic) {
     if (!topic || !Array.isArray(topic.questions)) return;
     topic.questions = topic.questions.filter(validQuestion);
+    topic.questions.forEach((q) => (q._topic = topic.id));
     topics.push(topic);
   };
 
@@ -51,8 +52,9 @@
   }
   function record(topic, q, isCorrect) {
     const p = loadProgress();
-    p[topic.id] = p[topic.id] || {};
-    p[topic.id][qKey(q)] = isCorrect;
+    const id = q._topic || topic.id;
+    p[id] = p[id] || {};
+    p[id][qKey(q)] = isCorrect;
     saveProgress(p);
   }
 
@@ -80,6 +82,10 @@
     app.innerHTML = `
       <h1>Themen</h1>
       <p class="muted">${topics.length} Themen · ${total} Fragen. Wähle ein Thema zum Lernen.</p>
+      <div class="mode-row">
+        <button class="btn" id="mix-all">🎲 Alle Themen gemischt (${total})</button>
+        <button class="btn secondary" id="mix-exam">📝 Probeprüfung: 40 zufällige Fragen</button>
+      </div>
       <div class="topic-list">
         ${topics.map((t) => {
           const s = topicStats(t);
@@ -93,6 +99,11 @@
           </div>`;
         }).join("")}
       </div>`;
+    const all = topics.flatMap((t) => t.questions);
+    const mixTopic = { id: "mix", title: "Alle Themen gemischt" };
+    document.getElementById("mix-all").onclick = () => startQuiz(mixTopic, all);
+    document.getElementById("mix-exam").onclick = () =>
+      startQuiz({ id: "mix", title: "Probeprüfung" }, shuffle(all).slice(0, 40));
     app.querySelectorAll(".topic-card").forEach((el) =>
       el.addEventListener("click", () => (location.hash = "#/topic/" + encodeURIComponent(el.dataset.id))));
   }
