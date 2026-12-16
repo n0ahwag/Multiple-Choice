@@ -3,15 +3,19 @@
   "use strict";
 
   const topics = [];
+  const subjects = (window.SUBJECTS || []).map((s) => ({ ...s, topics: [] }));
   const app = document.getElementById("app");
   const STORE_KEY = "mc-progress-v1";
+  let loadingSubject = null;
 
   // ---------- Themen laden ----------
   window.registerTopic = function (topic) {
     if (!topic || !Array.isArray(topic.questions)) return;
     topic.questions = topic.questions.filter(validQuestion);
     topic.questions.forEach((q) => (q._topic = topic.id));
+    topic.subject = loadingSubject;
     topics.push(topic);
+    if (loadingSubject) loadingSubject.topics.push(topic);
   };
 
   function validQuestion(q) {
@@ -70,17 +74,43 @@
     return a;
   }
   const findTopic = (id) => topics.find((t) => t.id === id);
+  const findSubject = (id) => subjects.find((s) => s.id === id);
+  const subjectHash = (s) => (s ? "#/subject/" + encodeURIComponent(s.id) : "#/");
 
   // ---------- Ansichten ----------
-  function renderHome() {
-    if (!topics.length) {
+  function renderSubjects() {
+    const list = subjects.filter((s) => s.topics.length);
+    if (!list.length) {
       app.innerHTML = `<div class="card empty"><h2>Noch keine Themen</h2>
-        <p class="muted">Lade PDFs hoch – daraus werden Fragen erzeugt und in <code>data/topics/</code> abgelegt.</p></div>`;
+        <p class="muted">Lade PDFs hoch – daraus werden Fragen erzeugt und in <code>data/</code> abgelegt.</p></div>`;
       return;
     }
+    app.innerHTML = `
+      <h1>Fächer</h1>
+      <p class="muted">Wähle das Fach, das du lernen möchtest.</p>
+      <div class="topic-list">
+        ${list.map((s) => {
+          let total = 0, correct = 0, wrong = 0;
+          s.topics.forEach((t) => { const st = topicStats(t); total += st.total; correct += st.correct; wrong += st.wrong; });
+          const pct = total ? Math.round((correct / total) * 100) : 0;
+          return `<div class="topic-card subject-card" data-id="${esc(s.id)}">
+            <h2>${s.icon ? esc(s.icon) + " " : ""}${esc(s.title)}</h2>
+            <div class="bar"><span style="width:${pct}%"></span></div>
+            <div class="topic-meta"><span>${s.topics.length} Themen · ${total} Fragen</span>
+              <span>✅ ${correct} · ❌ ${wrong} · ⏳ ${total - correct - wrong}</span></div>
+          </div>`;
+        }).join("")}
+      </div>`;
+    app.querySelectorAll(".subject-card").forEach((el) =>
+      el.addEventListener("click", () => (location.hash = "#/subject/" + encodeURIComponent(el.dataset.id))));
+  }
+
+  function renderHome(subject) {
+    const topics = subject.topics;
     const total = topics.reduce((n, t) => n + t.questions.length, 0);
     app.innerHTML = `
-      <h1>Themen</h1>
+      <p><a href="#/" class="back-link">← Alle Fächer</a></p>
+      <h1>${esc(subject.title)}</h1>
       <p class="muted">${topics.length} Themen · ${total} Fragen. Wähle ein Thema zum Lernen.</p>
       <div class="mode-row">
         <button class="btn" id="mix-all">🎲 Alle Themen gemischt (${total})</button>
@@ -100,10 +130,10 @@
         }).join("")}
       </div>`;
     const all = topics.flatMap((t) => t.questions);
-    const mixTopic = { id: "mix", title: "Alle Themen gemischt" };
+    const mixTopic = { id: "mix", title: subject.title + " – alle Themen gemischt", subject };
     document.getElementById("mix-all").onclick = () => startQuiz(mixTopic, all);
     document.getElementById("mix-exam").onclick = () =>
-      startQuiz({ id: "mix", title: "Probeprüfung" }, shuffle(all).slice(0, 40));
+      startQuiz({ id: "mix", title: subject.title + " – Probeprüfung", subject }, shuffle(all).slice(0, 40));
     app.querySelectorAll(".topic-card").forEach((el) =>
       el.addEventListener("click", () => (location.hash = "#/topic/" + encodeURIComponent(el.dataset.id))));
   }
@@ -111,6 +141,7 @@
   function renderTopic(topic) {
     const s = topicStats(topic);
     app.innerHTML = `
+      <p><a href="${subjectHash(topic.subject)}" class="back-link">← ${esc(topic.subject ? topic.subject.title : "Übersicht")}</a></p>
       <div class="card">
         <h1>${esc(topic.title)}</h1>
         ${topic.description ? `<p class="muted">${esc(topic.description)}</p>` : ""}
@@ -228,14 +259,21 @@
     const rw = document.getElementById("retry-wrong");
     if (rw) rw.onclick = () => startQuiz(topic, wrongList);
     document.getElementById("again").onclick = () => startQuiz(topic, list);
-    document.getElementById("back").onclick = () => (location.hash = "#/");
+    document.getElementById("back").onclick = () => {
+      const h = subjectHash(topic.subject);
+      if (location.hash === h) route(); else location.hash = h;
+    };
   }
 
   // ---------- Routing ----------
   function route() {
-    const m = location.hash.match(/^#\/topic\/(.+)$/);
-    const topic = m && findTopic(decodeURIComponent(m[1]));
-    if (topic) renderTopic(topic); else renderHome();
+    const t = location.hash.match(/^#\/topic\/(.+)$/);
+    const s = location.hash.match(/^#\/subject\/(.+)$/);
+    const topic = t && findTopic(decodeURIComponent(t[1]));
+    const subject = s && findSubject(decodeURIComponent(s[1]));
+    if (topic) renderTopic(topic);
+    else if (subject && subject.topics.length) renderHome(subject);
+    else renderSubjects();
     window.scrollTo(0, 0);
   }
 
@@ -245,7 +283,11 @@
   window.addEventListener("hashchange", route);
 
   (async function init() {
-    for (const file of window.TOPIC_FILES || []) await loadScript("data/topics/" + file);
+    for (const subject of subjects) {
+      loadingSubject = subject;
+      for (const file of subject.files || []) await loadScript(subject.dir + file);
+    }
+    loadingSubject = null;
     route();
   })();
 })();

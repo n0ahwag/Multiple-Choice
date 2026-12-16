@@ -70,3 +70,5 @@ h2 { font-size: 20px; margin: 0 0 4px; }
 .result-score { font-size: 44px; font-weight: 800; margin: 10px 0; }
 .mode-row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
 .empty { text-align: center; padding: 40px 20px; }
+.back-link { display: inline-block; font-size: .9rem; color: var(--accent); text-decoration: none; margin-bottom: 4px; }
+.back-link:hover { text-decoration: underline; }
