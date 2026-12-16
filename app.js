@@ -108,12 +108,17 @@
   function renderHome(subject) {
     const topics = subject.topics;
     const total = topics.reduce((n, t) => n + t.questions.length, 0);
+    const prog = loadProgress();
+    const open = topics.flatMap((t) => t.questions).filter((q) => (prog[q._topic] || {})[qKey(q)] === undefined);
     app.innerHTML = `
       <p><a href="#/" class="back-link">← Alle Fächer</a></p>
       <h1>${esc(subject.title)}</h1>
       <p class="muted">${topics.length} Themen · ${total} Fragen. Wähle ein Thema zum Lernen.</p>
       <div class="mode-row">
-        <button class="btn" id="mix-all">🎲 Alle Themen gemischt (${total})</button>
+        ${open.length
+          ? `<button class="btn" id="mix-open">⏳ Offene Fragen zufällig (${open.length})</button>`
+          : `<button class="btn" disabled>🎉 Alle Fragen bearbeitet</button>`}
+        <button class="btn secondary" id="mix-all">🎲 Alle Themen gemischt (${total})</button>
         <button class="btn secondary" id="mix-exam">📝 Probeprüfung: 40 zufällige Fragen</button>
       </div>
       <div class="topic-list">
@@ -131,6 +136,8 @@
       </div>`;
     const all = topics.flatMap((t) => t.questions);
     const mixTopic = { id: "mix", title: subject.title + " – alle Themen gemischt", subject };
+    const mo = document.getElementById("mix-open");
+    if (mo) mo.onclick = () => startQuiz({ id: "mix", title: subject.title + " – offene Fragen", subject }, open);
     document.getElementById("mix-all").onclick = () => startQuiz(mixTopic, all);
     document.getElementById("mix-exam").onclick = () =>
       startQuiz({ id: "mix", title: subject.title + " – Probeprüfung", subject }, shuffle(all).slice(0, 40));
@@ -149,6 +156,7 @@
         <p>${s.total} Fragen · ✅ ${s.correct} richtig · ❌ ${s.wrong} falsch · ⏳ ${s.open} noch offen</p>
         <div class="mode-row">
           <button class="btn" data-mode="all">Alle Fragen (${s.total})</button>
+          ${s.open ? `<button class="btn secondary" data-mode="open">Nur offene (${s.open})</button>` : ""}
           ${s.wrong + s.open ? `<button class="btn secondary" data-mode="todo">Falsche & offene (${s.wrong + s.open})</button>` : ""}
           ${s.wrong ? `<button class="btn secondary" data-mode="wrong">Nur falsche (${s.wrong})</button>` : ""}
           <button class="btn secondary" data-mode="reset">Fortschritt zurücksetzen</button>
@@ -163,6 +171,7 @@
       }
       const p = loadProgress()[topic.id] || {};
       let qs = topic.questions;
+      if (mode === "open") qs = qs.filter((q) => p[qKey(q)] === undefined);
       if (mode === "todo") qs = qs.filter((q) => p[qKey(q)] !== true);
       if (mode === "wrong") qs = qs.filter((q) => p[qKey(q)] === false);
       startQuiz(topic, qs);

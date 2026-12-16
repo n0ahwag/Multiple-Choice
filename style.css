@@ -72,3 +72,4 @@ h2 { font-size: 20px; margin: 0 0 4px; }
 .empty { text-align: center; padding: 40px 20px; }
 .back-link { display: inline-block; font-size: .9rem; color: var(--accent); text-decoration: none; margin-bottom: 4px; }
 .back-link:hover { text-decoration: underline; }
+.btn:disabled { opacity: .7; cursor: default; }
